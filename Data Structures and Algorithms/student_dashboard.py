@@ -5,9 +5,17 @@ from water_quality import evaluate_water_quality, ph_min, ph_max, turbidity_limi
 
 due_soon_days = 14
 
-
 display_width = 60
 
+
+# Displays the exact average when rounding would hide a failed reading
+def display_average(value, minimum, maximum):
+    rounded = f"{value:.2f}"
+    if value < minimum and rounded == f"{minimum:.2f}":
+        return str(value)
+    if value > maximum and rounded == f"{maximum:.2f}":
+        return str(value)
+    return rounded
 
 def print_wrapped(*parts, indent="", bullet=False):
     """Keep each message line inside the menu borders."""
@@ -136,9 +144,14 @@ def view_dashboard(fountain, today):
         cloud_status = "Within set limit" if result["turbidity_flag"] else "Above set limit"
         print()
         print("Water measurements".center(display_width))
-        print_wrapped(f"  Average pH         : {result['average_ph']:.2f} (Range: {ph_min} to {ph_max})")
+
+        # format the averages without hiding failed readings
+        ph_text = display_average(result["average_ph"], ph_min, ph_max)
+        cloud_text = display_average(result["average_turbidity"], 0, turbidity_limit)
+
+        print_wrapped(f"  Average pH         : {ph_text} (Range: {ph_min} to {ph_max})")
         print_wrapped(f"  pH assessment      : {ph_status}")
-        print_wrapped(f"  Average cloudiness : {result['average_turbidity']:.2f} NTU (Limit: {turbidity_limit} NTU)")
+        print_wrapped(f"  Average cloudiness : {cloud_text} NTU (Limit: {turbidity_limit} NTU)")
         print_wrapped(f"  Cloudiness status  : {cloud_status}")
     elif test is not None:
         print("Averages unavailable: check the test record.")

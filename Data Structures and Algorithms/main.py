@@ -6,9 +6,13 @@ from copy import deepcopy # For qol, basically tells the program to remember wha
 from datetime import date, datetime
 from student_dashboard import (
     due_date, due_status, due_soon_days, latest_test, show_header, show_section,
-    print_wrapped, test_date, view_dashboard, view_maintenance,
+    print_wrapped, test_date, view_dashboard, view_maintenance, display_average,
 )
-from water_quality import evaluate_water_quality, reading_pair, number_of_readings, record_number
+
+from water_quality import (
+    evaluate_water_quality, reading_pair, number_of_readings, record_number,
+    ph_min, ph_max, turbidity_limit,
+)
 
 
 project_folder = os.path.dirname(os.path.abspath(__file__))
@@ -78,19 +82,44 @@ def show_archive(fountain):
 
 
 # Read an ISO date, defaulting a blank water-test date to today.
+# Validate dates and confirm future water test entries.
 def ask_date(prompt, today, water_test=False):
     while True:
         text = input(prompt).strip()
+
+        # Use today's date if the water test date is blank.
         if text == "" and water_test:
             return today.isoformat()
+
+        # Check if the entered date is valid.
         try:
             entered = datetime.strptime(text, "%Y-%m-%d").date()
-            if water_test or entered <= today:
-                return entered.isoformat()
         except ValueError:
-            pass
-        print_wrapped("Enter a valid YYYY-MM-DD date. Completed maintenance cannot be in the future.")
+            print("Enter a valid date (YYYY-MM-DD).")
+            continue
 
+        # Accept past and current dates.
+        if entered <= today:
+            return entered.isoformat()
+
+        # Prevent future dates for completed maintenance.
+        if not water_test:
+            print("Completed maintenance cannot be in the future.")
+            continue
+
+        # Confirm future water test dates.
+        print("The dashboard skips this test until its date.")
+
+        while True:
+            answer = input(f"Use future date {entered} (Y/N)? ").strip().lower()
+
+            if answer == "y":
+                return entered.isoformat()
+
+            if answer == "n":
+                break
+
+            print("Please enter Y or N.")
 
 # Read a positive maintenance interval that produces a valid due date.
 def ask_cycle(start, unit):
@@ -218,22 +247,49 @@ def choose_role(users):
     print("Opening student menu.")
     return False
 
-
+# Allow fountain selection by number or linear search.
 def select_fountain(records):
     if not records:
         print("No fountain locations recorded.")
         return None
+
     show_section("FOUNTAIN LOCATIONS")
+
+    # Display all available fountains.
     for number, fountain in enumerate(records, 1):
         print_wrapped(f"[{number}] {fountain['location']} ({fountain['id']})")
+
+    search_option = len(records) + 1
+    print(f"[{search_option}] Search by ID or Location")
+
     while True:
-        choice = input(f"Select a location (1-{len(records)}, Enter to return): ").strip()
+        choice = input(f"Select an option (1-{search_option}, Enter to return): ").strip()
+
         if not choice:
             return None
+
+        # Search for a fountain using its ID or location.
+        if choice == str(search_option):
+            keyword = input("Enter fountain ID or location: ").strip()
+
+            if not keyword:
+                continue
+
+            fountain = linear_search_fountain(records, keyword)
+
+            if fountain is None:
+                print("Fountain not found. Try again.")
+                continue
+
+            print_wrapped("Selected:", fountain["id"], fountain["location"])
+            return fountain
+
+        # Select a fountain directly by its number.
         if choice.isascii() and choice.isdecimal() and len(choice) <= len(str(len(records))):
             number = int(choice)
             if 1 <= number <= len(records):
                 return records[number - 1]
+
         print("Invalid location number.")
 
 
@@ -258,7 +314,11 @@ def dashboard_options(fountain, today):
                 result = evaluate_water_quality(test)
                 print_wrapped(test["date"], "|", result["status"] if result else "Incomplete or invalid readings")
                 if result:
-                    print_wrapped(f"  Average pH: {result['average_ph']:.2f} | Cloudiness: {result['average_turbidity']:.2f} NTU")
+                    # Format the averages for active test results.
+                    ph_text = display_average(result["average_ph"], ph_min, ph_max)
+                    cloud_text = display_average(result["average_turbidity"], 0, turbidity_limit)
+
+                    print_wrapped(f"  Average pH: {ph_text} | Cloudiness: {cloud_text} NTU")
         else:
             print("Invalid choice.")
 
