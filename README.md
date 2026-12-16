@@ -1,143 +1,62 @@
 # Campus Fountain Monitor and Water Relief Ticketing System
 
-**Group Syncrew · Data Structures and Algorithms and Programming 3 · First-semester final projects**
+**Group Syncrew · First-semester final projects**
 
-This repository contains two independent Python applications. The **School Drinking Fountain Monitor** helps students locate campus fountains and review recorded tests. The **Water Relief Ticketing System** lets households report water service problems and helps administrators track each request through completion.
+This repository contains two independent Python applications. Each runs in a terminal and keeps its own accounts and records in local JSON files.
 
-Both applications run in a terminal and save records in local JSON files. The fountain monitor also includes an interactive desktop map. Each application has its own accounts, records, and entry point.
-
-| Course | Application | Start here |
+| Course | Project | What you can do |
 | --- | --- | --- |
-| Data Structures and Algorithms | [School Drinking Fountain Monitor](#school-drinking-fountain-monitor) | [main.py](Data%20Structures%20and%20Algorithms/main.py) |
-| Programming 3 | [Water Relief Ticketing System](#water-relief-ticketing-system) | [water_relief_system.py](Programming%203/water_relief_system.py) |
+| Data Structures and Algorithms | [School Drinking Fountain Monitor](Data%20Structures%20and%20Algorithms/README.md) | Find a fountain on the campus map, review tests and record maintenance. |
+| Programming 3 | [Water Relief Ticketing System](Programming%203/README.md) | Report a water problem, track a ticket and compare quarterly request totals. |
 
 ## Quick start
 
-Both projects specify **Python 3.14 or later**. The commands below use [uv](https://docs.astral.sh/uv/getting-started/installation/) to manage the Python environment. For the interactive map, use a desktop Python installation with Tkinter and a graphical display.
-
-Clone the repository once.
+Both projects specify **Python 3.14 or later**. The commands below use [uv](https://docs.astral.sh/uv/getting-started/installation/) to set up each project's environment.
 
 ```sh
-git clone https://github.com/jrmy-ddr/DSA-and-PROGRAMMING-final-project.git
-cd DSA-and-PROGRAMMING-final-project
+git clone https://github.com/jrmy-ddr/dsa-programming-project.git
+cd dsa-programming-project
 ```
 
-Choose one of the following command blocks. Each starts from the repository root.
+Choose one command block below. Each starts in the repository root.
 
-### Run the fountain monitor
+### School Drinking Fountain Monitor
 
 ```sh
 cd "Data Structures and Algorithms"
 uv run main.py
 ```
 
-The project includes a lockfile for Pillow, the image library used by the map. To check Tkinter support, run `uv run python -m tkinter` in this folder. A small test window should open.
+Choose **Student → View Student Dashboard → Search by ID or Location** and enter `lounge`. The matching fountain is **F-0002**. To explore the interactive map, use a desktop environment with Tkinter.
 
-### Run the ticketing system
+[Read the fountain guide](Data%20Structures%20and%20Algorithms/README.md) for map controls, personnel tasks, test calculations and archiving.
+
+### Water Relief Ticketing System
 
 ```sh
 cd "Programming 3"
 uv run water_relief_system.py
 ```
 
-This application uses only the Python standard library. With Python 3.14 or later already installed, you can also run `python water_relief_system.py` from the same folder.
+With Python 3.14 or later installed, you can also run `python water_relief_system.py` in that folder. The program uses only the standard library.
 
-> [!IMPORTANT]
-> Use fictional names, contact details, and passwords for demonstrations. The programs write to local files inside this repository. Review `git status` before committing to avoid publishing personal information or account changes.
+Choose **Guest Access → Create Request**. Try `Tumutulo ang tubo.` as the description, confirm the category and review the summary. Save the ticket ID, then choose **Track Request** and enter the ID and the same contact number.
 
-## School Drinking Fountain Monitor
+[Read the ticketing guide](Programming%203/README.md) for a complete guest and admin rehearsal, including duplicate requests, status history and reports.
 
-### Explore the campus as a student
+## Before a group demonstration
 
-1. Select **Student → View Student Dashboard**. No login is required.
-2. Choose **Search by ID or Location** and enter `lounge`. The search should select **F-0002**.
-3. Open **View Maintenance Record** or **View Active Test Results** to inspect the available records.
-4. Return to the student menu and choose **Show Water Fountains Map**. Click a red pin, then select **Switch Photo** to see the second view. Close the map to return to the terminal.
+- Use a separate copy with fictional records and demo accounts. Each program writes changes to its own folder.
+- Use one running copy of the ticketing system per records file. Two sessions can overwrite each other's changes.
+- Keep the same working copy for the whole demonstration. A ticket created on one computer will only appear on another if the records are transferred.
+- Review `git status` before sharing changes. Keep real contact details and passwords out of Git.
 
-| Fountain ID | Campus location | Photo previews |
-| --- | --- | --- |
-| `F-0001` | Main Building, first-floor entrance near the admin office | [View 1](Data%20Structures%20and%20Algorithms/dsa%20photos/fountain_1_mb_1.jpg) · [View 2](Data%20Structures%20and%20Algorithms/dsa%20photos/fountain_1_mb_2.jpg) |
-| `F-0002` | Multipurpose Hall, beside the student lounge | [View 1](Data%20Structures%20and%20Algorithms/dsa%20photos/fountain_2_mph_1.jpg) · [View 2](Data%20Structures%20and%20Algorithms/dsa%20photos/fountain_2_mph_2.jpg) |
+## Code to explore
 
-<details>
-<summary>Preview the campus map</summary>
-
-![Campus map used by the fountain monitor](Data%20Structures%20and%20Algorithms/dsa%20photos/main_map.jpeg)
-
-</details>
-
-### Record tests and maintenance as personnel
-
-After signing in, personnel can enter water tests, update maintenance records, and access the same dashboard, archives, and map as students.
-
-Each test requires **five pairs of pH and turbidity readings**. The program validates each pair, calculates the two averages using decimal arithmetic, and selects a status and recommended action.
-
-| Measurement | Rule used by the program |
+| Topic | Where to look |
 | --- | --- |
-| Average pH | Between 6.5 and 8.5, inclusive |
-| Average turbidity | At most 5.0 NTU |
-
-For example, five identical pairs of pH `7.0` and turbidity `2.0` produce **Within recorded test limits**. The recommended action is **Continue routine tests and maintenance.**
-
-These results describe the two measurements entered into the program. They cannot establish whether water is safe to drink.
-
-### How the history works
-
-The monitor sorts tests by date. The `max_active_test_records` setting in `settings.json` controls how many recent tests remain active per fountain. For example, with a limit of three, adding a fourth dated test moves the oldest one into the archive. Both roles can open **View Archived Tests** to retrieve older results.
-
-## Water Relief Ticketing System
-
-### Submit a request as a guest
-
-1. Select **Guest Access (Create Request)**.
-2. Enter a fictional name, choose a block, and enter a lot number from 1 to 36.
-3. Enter a test contact number using 10 digits beginning with `9`. The prompt supplies the country prefix.
-4. Describe the problem in English or Filipino. The program checks for keywords and asks you to choose a category if it finds no match or several categories.
-5. Save the ticket ID shown after a successful submission.
-
-| Sample description | Result |
-| --- | --- |
-| Walang tubig sa block namin. | No water supply |
-| Malabo ang tubig. | Contaminated / Discolored Water |
-| May tulo sa tubo. | Leak or burst pipe |
-| Dirty water and a leak | Prompts the guest to choose the main problem |
-
-**Ticket IDs** combine a category prefix, year and month, and a five-digit sequence. For example, `LP202612-00001` is the first leak or burst pipe ticket for December 2026. The other prefixes are `NW` for supply interruptions, `CW` for contaminated or discolored water, and `OT` for other concerns.
-
-**Duplicate detection** checks the block, lot, and category against active tickets. For **Others**, the descriptions must also match after trimming surrounding spaces and ignoring case. A completed ticket no longer blocks a new report.
-
-### Manage requests as an administrator
-
-Administrators can view records, search or filter tickets, update requests, add feedback, review the dashboard, generate quarterly reports, and change their password.
-
-| Current status | Allowed next status |
-| --- | --- |
-| Pending | Ongoing or Completed |
-| Ongoing | Completed |
-| Completed | No further status changes |
-
-To test the full workflow, submit a sample request twice for the same lot and category. The second attempt should be blocked. Mark the original ticket **Completed** through the admin menu, then submit the same problem again. The new request should receive a different ID.
-
-## Data structures and algorithms
-
-| Technique | Where to look | How the project uses it |
-| --- | --- | --- |
-| Lists and dictionaries | [Fountain locations](Data%20Structures%20and%20Algorithms/fountain_locations.py) | Maps fountain IDs to locations and builds a list of records for the dashboard. |
-| Linear search | [Fountain selection](Data%20Structures%20and%20Algorithms/main.py) | Checks records in order and returns the first exact ID or partial location match, ignoring case. |
-| Sorting and archiving | [Test history](Data%20Structures%20and%20Algorithms/main.py) | Orders tests by date and moves older entries out of the active list. |
-| Validation and aggregation | [Water quality](Data%20Structures%20and%20Algorithms/water_quality.py) | Validates five reading pairs and computes separate averages for pH and turbidity. |
-| Keyword matching | [Guest requests](Programming%203/guest.py) | Normalizes punctuation and spacing before matching English and Filipino phrases. |
-| Sequential scan | [Ticket IDs](Programming%203/guest.py) | Finds the highest existing sequence for a category and month, then adds one. |
-| Conditional logic | [Ticket helpers](Programming%203/helpers.py) | Detects duplicate requests and restricts status changes to forward transitions. |
-| Grouping and counting | [Admin reports](Programming%203/admin.py) | Summarizes quarterly requests by household and category. |
-
-## Local files and limitations
-
-| Application | Records | Accounts and settings |
-| --- | --- | --- |
-| Fountain monitor | `water_records.json` | `users.json`, `settings.json` |
-| Ticketing system | `records.json` | `admin_info.json` |
-
-These are academic prototypes. Account data lives in local JSON files, and users with file access can inspect or change it. Use a separate working copy for experiments and avoid running multiple copies against the same records.
-
-If the map fails to open, check that Tkinter works in the selected Python environment and that the `dsa photos` folder still contains the map and all four fountain photos. If a command cannot find the entry point, check that your terminal is in the correct course folder.
+| Linear search and date sorting | [Fountain selection and archiving](Data%20Structures%20and%20Algorithms/main.py) |
+| Decimal arithmetic and decision rules | [Reading calculations](Data%20Structures%20and%20Algorithms/water_quality.py) and [recommended actions](Data%20Structures%20and%20Algorithms/recommended_action.py) |
+| Keyword matching and monthly numbering | [Guest requests](Programming%203/guest.py) |
+| Duplicate detection and status transitions | [Ticket helpers](Programming%203/helpers.py) |
+| Counting requests and distinct households | [Quarterly reports](Programming%203/admin.py) |
