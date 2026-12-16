@@ -117,9 +117,14 @@ def view_dashboard(fountain, today):
     last_test = "Not recorded"
 
     if test is None:
-        status = "No water test recorded"
-        message = "Drinkability cannot be determined: no test recorded."
-        action = "Arrange and record a water test."
+        if fountain.get("test_history") or fountain.get("archived_tests"):
+            status = "No test dated today or earlier"
+            message = "Only future tests are recorded. No current assessment is available."
+            action = "Check the recorded dates or arrange a current test."
+        else:
+            status = "No water test recorded"
+            message = "Drinkability cannot be determined: no test recorded."
+            action = "Arrange and record a water test."
     else:
         last_test = format_date(date.fromisoformat(test["date"]))
         result = evaluate_water_quality(test)

@@ -33,15 +33,19 @@ def show_fountain_photos(parent, fountain_id):
     counter.pack()
 
     def display(index):
+        # Keep the other photo accessible even if this file is missing.
+        switch.configure(command=lambda: display(1 - index))
         try:
             photo = load_picture(filenames[index], (500, 400))
         except OSError as error:
+            picture.configure(image="", text="Photo unavailable")
+            picture.image = None
+            counter.configure(text=f"Photo {index+1} of 2")
             messagebox.showerror("Cannot open photo", str(error), parent=viewer)
             return
-        picture.configure(image=photo)
+        picture.configure(image=photo, text="")
         picture.image = photo # Keeps the displayed photo in memory
         counter.configure(text=f"Photo {index+1} of 2")
-        switch.configure(command=lambda: display(1 - index))
 
     switch = tk.Button(viewer, text="Switch Photo")
     switch.pack(pady=5)

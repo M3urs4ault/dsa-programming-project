@@ -18,19 +18,35 @@ from water_quality import (
 project_folder = os.path.dirname(os.path.abspath(__file__))
 
 
-# Check the entered username and password against the personnel accounts.
-def personnel_login(users):
+# Both login and password changes need exactly one account
+def find_personnel(users, username):
+    matches = []
+    for account in users:
+        if isinstance(account, dict) and account.get("username") == username:
+            matches.append(account)
+
+    if len(matches) == 1:
+        return matches[0]
+    return None
+
+
+# Return the signed-in username, or None if login fails
+def personnel_login():
     show_header("PERSONNEL LOGIN")
+    users = load_json("users.json")
+    if not isinstance(users, list) or not users:
+        raise ValueError("No usable account list.")
+
     username = input("Username: ").strip()
     password = getpass.getpass("Password: ", echo_char="*")
     if not username or not password:
-        return False
-    for account in users:
-        if not isinstance(account, dict):
-            continue
-        if account.get("username") == username and account.get("password") == password:
-            return True
-    return False
+        return None
+
+    account = find_personnel(users, username)
+    if account is not None and account.get("password") == password:
+        return username
+    return None
+
 
 
 # Find the first fountain with a matching ID or a location containing the keyword.
@@ -81,7 +97,6 @@ def show_archive(fountain):
                           "| Cloudiness:", reading.get("turbidity", "Missing"), "NTU")
 
 
-# Read an ISO date, defaulting a blank water-test date to today.
 # Validate dates and confirm future water test entries.
 def ask_date(prompt, today, water_test=False):
     while True:
@@ -223,29 +238,34 @@ def main(today=None):
         return
 
     try:
-        run_menu(users, today, limit)
+        run_menu(today, limit)
     except (EOFError, KeyboardInterrupt):
         print("\nClosing the fountain monitor.")
 
-
-def choose_role(users):
+# Students and unsuccessful logins return None
+def choose_role():
     show_section("SELECT YOUR ROLE")
     print("[1] Student")
     print("[2] Personnel")
     while True:
         role = input("Select a role (1-2): ").strip()
         if role == "1":
-            return False
+            return None
         if role == "2":
             break
         print("Invalid choice.")
-    if users:
+
+    try:
         for attempt in range(1, 4):
-            if personnel_login(users):
-                return True
+            username = personnel_login()
+            if username is not None:
+                return username
             print(f"Invalid credentials (attempt {attempt} of 3).")
+    except (OSError, ValueError):
+        print("Cannot read personnel accounts.")
+
     print("Opening student menu.")
-    return False
+    return None
 
 # Allow fountain selection by number or linear search.
 def select_fountain(records):
@@ -323,14 +343,85 @@ def dashboard_options(fountain, today):
             print("Invalid choice.")
 
 
-def run_menu(users, today, limit):
+# Replace users.json only after writing a complete copy.
+def save_password(users, account, new_password):
+    path = os.path.join(project_folder, "users.json")
+    temp_path = path + "." + os.urandom(8).hex() + ".tmp"
+    lock = start_save(path)
+    created = False
+    try:
+        # Edit the fresh copy so a failed save leaves the caller's list unchanged.
+        updated_users = load_json("users.json")
+        if updated_users != users:
+            raise ValueError("Accounts changed during editing.")
+
+        target = find_personnel(updated_users, account["username"])
+        if target is None:
+            raise ValueError("Account missing or duplicated.")
+        target["password"] = new_password
+        with open(temp_path, "x", encoding="utf-8") as file:
+            created = True
+            json.dump(updated_users, file, indent=2, allow_nan=False)
+        os.replace(temp_path, path)
+        created = False
+    finally:
+        os.close(lock)
+        if created and os.path.exists(temp_path):
+            os.remove(temp_path)
+
+
+# Checks the current password before accepting a new one
+def change_personnel_password(username):
+    if not username:
+        return
+    show_header("CHANGE PASSWORD")
+    current = getpass.getpass("Current password: ", echo_char="*")
+    if not current:
+        print("Enter your current password.")
+        return
+
+    users = load_json("users.json")
+    if not isinstance(users, list):
+        raise ValueError("Invalid account list.")
+
+    account = find_personnel(users, username)
+    if account is None:
+        print("Account missing or duplicated. Check users.json.")
+        return
+
+    if current != account.get("password"):
+        print("Incorrect current password.")
+        return
+
+    new_password = getpass.getpass("New password: ", echo_char="*")
+    if not new_password.strip():
+        print("The new password cannot be blank.")
+        return
+    if new_password == current:
+        print("Choose a different password.")
+        return
+
+    confirm = getpass.getpass("Confirm new password: ", echo_char="*")
+    if confirm != new_password:
+        print("Passwords do not match.")
+        return
+
+    save_password(users, account, new_password)
+    print("Password changed successfully.")
+
+
+def run_menu(today, limit):
     show_header("SCHOOL DRINKING FOUNTAIN MONITOR")
-    is_personnel = choose_role(users)
+    username = choose_role()
     while True:
-        if is_personnel:
+        if username is not None:
             show_header("PERSONNEL MENU")
-            options = ["Encode New Water Test", "Update Maintenance Records", "View Student Dashboard",
-                       "View Archived Tests", "Show Water Fountains Map", "Logout", "Exit"]
+            options = [
+                "Encode New Water Test", "Update Maintenance Records",
+                "View Student Dashboard", "View Archived Tests",
+                "Show Water Fountains Map", "Change Password",
+                "Logout", "Exit"
+            ]
         else:
             show_header("STUDENT MENU")
             options = ["View Student Dashboard", "View Archived Tests", "Show Water Fountains Map", "Exit"]
@@ -351,9 +442,15 @@ def run_menu(users, today, limit):
         if action == "Exit":
             show_header("Thank you for using the Water Safety Monitoring System.")
             return
+        if action == "Change Password" and username is not None:
+            try:
+                change_personnel_password(username)
+            except (OSError, ValueError):
+                print_wrapped("Could not update the account. Check users.json and retry.")
+            continue
         if action == "Logout":
             print("Logged out.")
-            is_personnel = choose_role(users)
+            username = choose_role()
             continue
         try:
             records = read_records()  # Pick up edits saved since the last menu choice.
@@ -395,10 +492,13 @@ def reject_json_constant(value):
 # Read a project data file, preserving the precision of stored measurements.
 def load_json(filename):
     path = os.path.join(project_folder, filename)
-    with open(path, encoding="utf-8") as file:
-        if os.path.basename(filename) == "water_records.json":
-            return json.load(file, parse_float=record_number, parse_constant=reject_json_constant)
-        return json.load(file, parse_constant=reject_json_constant)
+    try:
+        with open(path, encoding="utf-8") as file:
+            if os.path.basename(filename) == "water_records.json":
+                return json.load(file, parse_float=record_number, parse_constant=reject_json_constant)
+            return json.load(file, parse_constant=reject_json_constant)
+    except RecursionError as error:
+        raise ValueError(f"{filename} is nested too deeply.") from error
 
 
 # Reserve the records file for one writer until its file handle closes.

@@ -9,6 +9,9 @@ turbidity_limit = Decimal("5.0")
 
 # Return two valid decimal readings, or None for an unusable pair.
 def reading_pair(ph, turbidity):
+    # Decimal silently removes underscores, so a typo like 7_0 would become 70.
+    if "_" in str(ph) or "_" in str(turbidity):
+        return None
     try:
         ph = Decimal(str(ph))
         turbidity = Decimal(str(turbidity))
