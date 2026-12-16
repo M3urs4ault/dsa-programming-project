@@ -1,6 +1,6 @@
 import os
 from admin import check_admin_login, admin_menu
-from guest import create_request
+from guest import guest_menu
 from storage import load_records
 
 # Keep JSON files in the same folder as this Python file.
@@ -16,23 +16,15 @@ while True:
     print("=" * 60)
     print("WATER RELIEF TICKETING SYSTEM".center(60))
     print("=" * 60)
-    print("\n[1] Guest Access (Create Request)",
+    print("\n[1] Guest Access",
           "\n[2] Admin Access",
           "\n[3] Exit")
-    print("[!] Option 2 requires administrative access.")
+    print("(!) Option 2 requires administrative access.")
     service = input("\nPlease Choose a Service: ").strip()
 
+    # Open the guest menu when the user chooses Guest Access.
     if service == "1":
-        create_request(records, records_file)
-        # Ask the user if they want to create another request
-        while True:
-            another_request = input("\nWould you like to create another request? (Y/N): ").strip().upper()
-            if another_request == "Y":
-                create_request(records, records_file)
-            elif another_request == "N":
-                break
-            else:
-                print("Invalid input. Please enter 'Y' or 'N'.")
+        guest_menu(records, records_file)
     elif service == "2":
         username = check_admin_login(admin_file)
         if username:

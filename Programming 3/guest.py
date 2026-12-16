@@ -4,6 +4,9 @@ from helpers import (
     display_record,
     find_active_request,
     get_required_input,
+    find_ticket,
+    show_status_history,
+    show_follow_ups
 )
 from storage import save_records
 
@@ -119,7 +122,7 @@ def categorize_request(description):
         ],
         "Leak or burst pipe": [
             "leak", "leaks", "leaking", "burst pipe", "tulo",
-            "tumutulo", "basag", "butas", "sumabog",
+            "tumutulo", "basag", "butas", "sumabog", "sira",
         ],
     }
 
@@ -155,6 +158,25 @@ def choose_request_type():
         else:
             print("Invalid Choice. Please try again.")
 
+# Let the guest accept the suggested category or choose another one.
+def confirm_category(description):
+    suggested = categorize_request(description)
+    if suggested is None:
+        return choose_request_type()
+
+    while True:
+        print("\n" + "=" * 60)
+        print("CONFIRM CATEGORY".center(60))
+        print("=" * 60)
+        print("\nSuggested category:", suggested)
+        answer = input("\nIs this correct? (Y/N): ").strip().upper()
+        if answer == "Y":
+            return suggested
+        if answer == "N":
+            return choose_request_type()
+        print("\nEnter Y or N.")
+
+
 
 # Build the new ticket with its ID, initial status and creation time.
 def build_request_record(records, name, block_number, lot_number, contact_number,
@@ -172,47 +194,153 @@ def build_request_record(records, name, block_number, lot_number, contact_number
         "request_type": request_type,
         "description": description,
         "status": "Pending",
-        "date_created": date_created
+        "date_created": date_created,
+        # Start the history with the time the ticket was created as Pending.
+        "status_history": [{"status": "Pending", "at": date_created }],
     }
+
+# Collect the request details without saving a ticket yet.
+def collect_draft():
+    draft = {
+        "name": get_name(),
+        "block_number": choose_block_number(),
+        "lot_number": get_lot_number(),
+        "contact_number": get_contact_number(),
+        "description": get_required_input("\nDescribe the problem: "),
+    }
+    draft["request_type"] = confirm_category(draft["description"])
+    return draft
+
+
+# Let the guest review, edit or cancel the request before submitting it.
+def review_draft(draft):
+    fields = {
+        "1": ("name", get_name),
+        "2": ("block_number", choose_block_number),
+        "3": ("lot_number", get_lot_number),
+        "4": ("contact_number", get_contact_number),
+        "5": ("request_type", choose_request_type),
+    }
+    while True:
+        print("\n" + "=" * 60)
+        print("REQUEST SUMMARY".center(60))
+        display_record(draft)
+        print("\n[1] Confirm submission")
+        print("[2] Edit information")
+        print("[3] Cancel request")
+        choice = input("\nChoose an option: ").strip()
+        if choice == "1":
+            return True
+        if choice == "3":
+            return False
+        if choice != "2":
+            print("\nChoose 1, 2 or 3.")
+            continue
+
+        print("\n" + "=" * 60)
+        print("EDIT REQUEST".center(60))
+        print("=" * 60)
+        print("\n[1] Name")
+        print("[2] Block number")
+        print("[3] Lot number")
+        print("[4] Contact number")
+        print("[5] Category")
+        print("[6] Description")
+        field = input("\nWhich field would you like to edit? ").strip()
+        if field == "6":
+            draft["description"] = get_required_input("\nNew description: ")
+            draft["request_type"] = confirm_category(draft["description"])
+        elif field in fields:
+            key, get_value = fields[field]
+            draft[key] = get_value()
+        else:
+            print("\nUnknown field. Returning to the summary.")
+
 
 
 # 1. CREATE REQUEST
+# Save the confirmed request only if there is no active duplicate.
 def create_request(records, records_file):
     print("\n" + "=" * 60)
     print("CREATE REQUEST".center(60))
     print("=" * 60)
 
-    name = get_name()
-    block_number = choose_block_number()
-    lot_number = get_lot_number()
-    contact_number = get_contact_number()
-
-    # get the problem description and categorize the request based on the description
-    description = get_required_input("\nEnter a short description of the problem: ")
-
-    request_type = categorize_request(description)
-
-    if request_type is not None:
-        print(f"\nAutomatically Categorized: {request_type}")
-    else:
-        print("\nPlease choose the category that best fits your main problem.")
-        print("If none of the categories fit, choose [4] Others.")
-        request_type = choose_request_type()
-
-    # Check for a duplicate request.
-    existing = find_active_request(records, block_number, lot_number, request_type, description)
-    if existing is not None:
-        print("\n[!] This lot already has an active request for this problem.")
-        print("No new ticket was created.")
+    draft = collect_draft()
+    if not review_draft(draft):
+        print("Request cancelled.")
         return
 
-    new_record = build_request_record(records, name, block_number, lot_number,
-                                      contact_number, request_type, description)
+    existing = find_active_request(
+        records, draft["block_number"], draft["lot_number"],
+        draft["request_type"], draft["description"]
+    )
+    if existing is not None:
+        print("This lot already has an active request for this problem.")
+        return
 
-    # Save the new record to the JSON file.
+    new_record = build_request_record(records, **draft)
+    save_records(records + [new_record], records_file)
     records.append(new_record)
-    save_records(records, records_file)
+    show_confirmation(new_record)
 
-    print("\nRequest Created Successfully!")
-    display_record(new_record)
+
+# Highlight the saved ticket ID so the guest can keep it for tracking.
+def show_confirmation(record):
+    print("\n" + "=" * 60)
+    print("REQUEST CREATED SUCCESSFULLY!".center(60))
+    print("=" * 60)
+    print()
+    print(f"YOUR TICKET ID: {record['ticket_id']}".center(60))
+    print("\nSave this ID or take a screenshot.")
+    print("To track your request, choose [2] Track Request in")
+    print("Guest Access and enter this ID and your contact number.\n")
+
+    # Leave the ID out of the summary because it appears above.
+    details = record.copy()
+    del details["ticket_id"]
+    display_record(details)
+    input("\nPress Enter to return to Guest Access...")
+
+
+
+# Check the ticket ID and contact number before showing progress.
+def track_request(records):
+    print("\n" + "=" * 60)
+    print("TRACK REQUEST".center(60))
+    print("=" * 60)
+    ticket_id = input("\nEnter ticket ID: ").strip().upper()
+    contact = get_contact_number()
+    record = find_ticket(records, ticket_id)
+    if not record or record.get("contact_number") != contact:
+        print("\nCould not verify the ticket details.")
+        return
+
+    print("\n" + "=" * 60)
+    print("REQUEST DETAILS".center(60))
+    print("=" * 60)
+    print("\nTicket ID     :", record["ticket_id"])
+    print("Current status:", record["status"])
+    show_status_history(record)
+    if record["status"] == "Completed":
+        show_follow_ups(record)
+
+
+# Let guests create a request, track one or return to the main menu.
+def guest_menu(records, records_file):
+    while True:
+        print("\n" + "=" * 60)
+        print("GUEST ACCESS".center(60))
+        print("=" * 60)
+        print("\n[1] Create Request")
+        print("[2] Track Request")
+        print("[3] Return to Main Menu")
+        choice = input("\nChoose a service: ").strip()
+        if choice == "1":
+            create_request(records, records_file)
+        elif choice == "2":
+            track_request(records)
+        elif choice == "3":
+            return
+        else:
+            print("\nChoose 1, 2 or 3.")
 

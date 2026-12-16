@@ -63,38 +63,23 @@ def check_admin_login(admin_file):
     print("Admin login required.".center(60))
     print("=" * 60)
 
-    # Ask for username until a valid one is entered.
-    while True:
+    # Count each username and password pair as one attempt.
+    for attempt in range(1, 4):
         username = input("\nEnter your username: ").strip()
-        if username == "":
-            print("Do not leave this blank! Please enter a username.")
-            continue
+        password = read_password("Enter admin password: ")
 
         matches = by_name.get(username, [])
-        if not matches:
-            print("Invalid username. Please try again.")
-            continue
-        if len(matches) > 1:
-            print("Multiple admin accounts use this username. Check the account file.")
-            return False
-
-        account_found = matches[0]
-        break
-
-    # Hide the password while typing. Use a fallback for older Python versions.
-
-    while True:
-        password = read_password("\nEnter admin password: ")
-        if password == "":
-            print("Do not leave this blank! Please enter a password.")
-            continue
-        # Keep asking until the correct password is entered.
-        if account_found.get("password") == password:
-            print("Login successful.")
+        if len(matches) == 1 and matches[0]["password"] == password:
+            print("\nLogin successful.")
             print("You now have Administrative Access.")
-            return account_found["username"].strip()
-        else:
-            print("Password invalid. Please try again.")
+            return username
+
+        print("\nInvalid credentials.")
+        if attempt < 3:
+            print(f"Attempts remaining: {3 - attempt}")
+
+    print("Three unsuccessful attempts. Returning to the main menu.")
+    return False
 
 
 # 2. VIEW RECORDS
@@ -308,16 +293,21 @@ def update_request(records, records_file):
         return
     new_status = status_options[choice]
 
-    # Update the record.
-    record["status"] = new_status
-    # Include the date and time when the record was updated.
-    record["date_updated"] = dt.now().strftime("%m/%d/%Y, %I:%M:%S %p")
-
-    # Save changes to the JSON file.
-    save_records(records, records_file)
-
-    print("Record Updated Successfully!")
-    display_record(record, show_feedback=True)
+    # Keep earlier status changes and record when the new status takes effect.
+    changed_at = dt.now().strftime("%m/%d/%Y, %I:%M:%S %p")
+    history = list(record.get("status_history", []))
+    if not history:
+        history.append({"status": "Pending", "at": record["date_created"]})
+        if record["status"] != "Pending":
+            history.append({
+                "status": record["status"],
+                "at": record.get("date_updated") or "Time unknown"
+            })
+    history.append({"status": new_status, "at": changed_at})
+    updated = dict(record, status=new_status, date_updated=changed_at,
+                   status_history=history)
+    save_records([updated if r is record else r for r in records], records_file)
+    record.update(updated)
 
 
 # ADDITIONAL FUNCTION: FEEDBACKS/ADDITIONAL INFO ABOUT THE TICKET
@@ -334,6 +324,30 @@ def add_feedback(records, records_file):
         return
 
     display_record(record, show_feedback=True)
+    # Let staff add a follow-up the resident can read after the work is complete.
+    if record.get("status") == "Completed":
+        print("\n" + "=" * 60)
+        print("COMPLETED REQUEST".center(60))
+        print("=" * 60)
+        print("\n[1] Internal feedback (staff only)")
+        print("[2] Follow-up (visible to the resident)")
+        action = input("\nChoose an option: ").strip()
+        if action == "2":
+            message = get_required_input("\nWork completed (visible to resident): ")
+            entry = {
+                "message": message,
+                "at": dt.now().strftime("%m/%d/%Y, %I:%M:%S %p")
+            }
+            notes = record.get("follow_ups", []) + [entry]
+            updated = dict(record, follow_ups=notes)
+            save_records([updated if r is record else r for r in records],
+                         records_file)
+            record.update(updated)
+            print("\nFollow-up saved.")
+            return
+        if action != "1":
+            print("\nInvalid choice. No changes saved.")
+            return
     comment = get_required_input("\nEnter a feedback or additional information: ")
 
     # create a list when this ticket receives its first feedback

@@ -13,6 +13,32 @@ record_labels = {
 }
 
 
+
+# Show each recorded status and when it changed
+def show_status_history(record):
+    print("\nSTATUS HISTORY".center(60))
+    print("-"*60)
+
+    history = record.get("status_history", [])
+    if not history:
+        when = record.get("date_updated")
+        if record.get("status") == "Pending":
+            when = record.get("date_created")
+        print(f"{when or 'Time unknown':<25}  {record.get('status', 'Unknown')}")
+        return
+    for entry in history:
+        print(f"{entry['at']:<25}  {entry['status']}")
+
+# Show the follow-up messages staff shared with the resident.
+def show_follow_ups(record):
+    notes = record.get("follow_ups", [])
+    if notes:
+        print("\nFOLLOW-UPS")
+        print("-" * 60)
+        for note in notes:
+            print(f"[{note['at']}]")
+            print(note["message"], end="\n\n")
+
 # Displays one ticket (used in all services).
 def display_record(record, show_feedback=False):
     # Print each information field using a for loop.
