@@ -26,10 +26,10 @@ def generate_ticket_id(records, request_type, created_at):
     highest_number = 0
 
     for record in records:
-        ticket_id = record["ticket_id"]
-        if ticket_id.startswith(start):
+        ticket_id = record.get("ticket_id")
+        if isinstance(ticket_id, str) and ticket_id.startswith(start):
             number = ticket_id[len(start):]
-            if number.isdecimal():
+            if number.isdecimal() and len(number) <= 100:
                 highest_number = max(highest_number, int(number))
 
     return f"{start}{highest_number + 1:05d}"
@@ -165,9 +165,9 @@ def confirm_category(description):
         return choose_request_type()
 
     while True:
-        print("\n" + "=" * 60)
-        print("CONFIRM CATEGORY".center(60))
-        print("=" * 60)
+        print("\n" + "=" * 70)
+        print("CONFIRM CATEGORY".center(70))
+        print("=" * 70)
         print("\nSuggested category:", suggested)
         answer = input("\nIs this correct? (Y/N): ").strip().upper()
         if answer == "Y":
@@ -222,8 +222,8 @@ def review_draft(draft):
         "5": ("request_type", choose_request_type),
     }
     while True:
-        print("\n" + "=" * 60)
-        print("REQUEST SUMMARY".center(60))
+        print("\n" + "=" * 70)
+        print("REQUEST SUMMARY".center(70))
         display_record(draft)
         print("\n[1] Confirm submission")
         print("[2] Edit information")
@@ -237,9 +237,9 @@ def review_draft(draft):
             print("\nChoose 1, 2 or 3.")
             continue
 
-        print("\n" + "=" * 60)
-        print("EDIT REQUEST".center(60))
-        print("=" * 60)
+        print("\n" + "=" * 70)
+        print("EDIT REQUEST".center(70))
+        print("=" * 70)
         print("\n[1] Name")
         print("[2] Block number")
         print("[3] Lot number")
@@ -261,9 +261,9 @@ def review_draft(draft):
 # 1. CREATE REQUEST
 # Save the confirmed request only if there is no active duplicate.
 def create_request(records, records_file):
-    print("\n" + "=" * 60)
-    print("CREATE REQUEST".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("CREATE REQUEST".center(70))
+    print("=" * 70)
 
     draft = collect_draft()
     if not review_draft(draft):
@@ -279,18 +279,19 @@ def create_request(records, records_file):
         return
 
     new_record = build_request_record(records, **draft)
-    save_records(records + [new_record], records_file)
+    if not save_records(records + [new_record], records_file):
+        return
     records.append(new_record)
     show_confirmation(new_record)
 
 
 # Highlight the saved ticket ID so the guest can keep it for tracking.
 def show_confirmation(record):
-    print("\n" + "=" * 60)
-    print("REQUEST CREATED SUCCESSFULLY!".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("REQUEST CREATED SUCCESSFULLY!".center(70))
+    print("=" * 70)
     print()
-    print(f"YOUR TICKET ID: {record['ticket_id']}".center(60))
+    print(f"YOUR TICKET ID: {record['ticket_id']}".center(70))
     print("\nSave this ID or take a screenshot.")
     print("To track your request, choose [2] Track Request in")
     print("Guest Access and enter this ID and your contact number.\n")
@@ -305,21 +306,21 @@ def show_confirmation(record):
 
 # Check the ticket ID and contact number before showing progress.
 def track_request(records):
-    print("\n" + "=" * 60)
-    print("TRACK REQUEST".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("TRACK REQUEST".center(70))
+    print("=" * 70)
     ticket_id = input("\nEnter ticket ID: ").strip().upper()
     contact = get_contact_number()
     record = find_ticket(records, ticket_id)
-    if not record or record.get("contact_number") != contact:
+    if not record or not ticket_id or record.get("contact_number") != contact:
         print("\nCould not verify the ticket details.")
         return
 
-    print("\n" + "=" * 60)
-    print("REQUEST DETAILS".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("REQUEST DETAILS".center(70))
+    print("=" * 70)
     print("\nTicket ID     :", record["ticket_id"])
-    print("Current status:", record["status"])
+    print("Current status:", record.get("status") or "Unknown")
     show_status_history(record)
     if record["status"] == "Completed":
         show_follow_ups(record)
@@ -328,9 +329,9 @@ def track_request(records):
 # Let guests create a request, track one or return to the main menu.
 def guest_menu(records, records_file):
     while True:
-        print("\n" + "=" * 60)
-        print("GUEST ACCESS".center(60))
-        print("=" * 60)
+        print("\n" + "=" * 70)
+        print("GUEST ACCESS".center(70))
+        print("=" * 70)
         print("\n[1] Create Request")
         print("[2] Track Request")
         print("[3] Return to Main Menu")

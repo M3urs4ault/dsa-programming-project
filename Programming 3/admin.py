@@ -9,7 +9,7 @@ from helpers import (
     record_labels,
     get_required_input,
 )
-from storage import save_records
+from storage import save_update
 
 # Mainly used in change_admin_password and check_admin_login for validating password
 def read_password(prompt):
@@ -59,9 +59,9 @@ def check_admin_login(admin_file):
         print("No usable admin accounts found.")
         return False
 
-    print("\n" + "=" * 60)
-    print("Admin login required.".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("Admin login required.".center(70))
+    print("=" * 70)
 
     # Count each username and password pair as one attempt.
     for attempt in range(1, 4):
@@ -84,9 +84,9 @@ def check_admin_login(admin_file):
 
 # 2. VIEW RECORDS
 def view_records(records):
-    print("\n" + "=" * 60)
-    print("VIEW RECORDS".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("VIEW RECORDS".center(70))
+    print("=" * 70)
 
     # Check if there are records.
     if len(records) == 0:
@@ -118,7 +118,7 @@ def view_records(records):
     # Show matching records.
     found_count = 0
     for record in records:
-        if selected_record == "All" or record["status"] == selected_record:
+        if selected_record == "All" or record.get("status", "Unknown") == selected_record:
             display_record(record, show_feedback=True)
             found_count += 1
 
@@ -131,7 +131,7 @@ def view_records(records):
     completed = 0
 
     for record in records:
-        status = record["status"]
+        status = record.get("status", "Unknown")
 
         if status == "Pending":
             pending += 1
@@ -143,14 +143,14 @@ def view_records(records):
     # Display summary.
     print("Total:", len(records), "| Pending:", pending,
           "| Ongoing:", ongoing, "| Completed:", completed)
-    print("=" * 60)
+    print("=" * 70)
 
 
 # 3. SEARCH / FILTER TICKETS
 def search_ticket(records):
-    print("\n" + "=" * 60)
-    print("SEARCH / FILTER TICKETS".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("SEARCH / FILTER TICKETS".center(70))
+    print("=" * 70)
 
     # Choose which record data to filter.
     while True:
@@ -238,9 +238,9 @@ def search_ticket(records):
     found_count = 0
     for record in records:
         if filter_key == "name":
-            matches = filter_value in record["name"].lower()
+            matches = filter_value in str(record.get("name") or "").lower()
         else:
-            matches = record[filter_key] == filter_value
+            matches = record.get(filter_key) == filter_value
 
         if matches:
             display_record(record, show_feedback=True)
@@ -249,14 +249,14 @@ def search_ticket(records):
     if found_count == 0:
         print("No matching records found.")
     print("Number of matches:", found_count)
-    print("=" * 60)
+    print("=" * 70)
 
 
 # 4. UPDATE REQUEST
 def update_request(records, records_file):
-    print("\n" + "=" * 60)
-    print("UPDATE REQUEST".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("UPDATE REQUEST".center(70))
+    print("=" * 70)
 
     # Find the ticket ID.
     ticket_id = input("\nEnter ticket ID: ").strip().upper()
@@ -269,12 +269,12 @@ def update_request(records, records_file):
     display_record(record, show_feedback=True)
 
     # Completed requests have no further status action.
-    if record["status"] == "Completed":
+    if record.get("status", "Unknown") == "Completed":
         print("This request is already Completed. No further status action is available.")
         return
 
     # Number only the allowed next statuses.
-    allowed_statuses = get_allowed_statuses(record["status"])
+    allowed_statuses = get_allowed_statuses(record.get("status", "Unknown"))
     if len(allowed_statuses) == 0:
         print("Invalid current status. No changes were made.")
         return
@@ -295,26 +295,30 @@ def update_request(records, records_file):
 
     # Keep earlier status changes and record when the new status takes effect.
     changed_at = dt.now().strftime("%m/%d/%Y, %I:%M:%S %p")
+    if not isinstance(record.get("status_history", []), list):
+        print("This ticket has damaged status history data. No changes saved.")
+        return
     history = list(record.get("status_history", []))
     if not history:
-        history.append({"status": "Pending", "at": record["date_created"]})
-        if record["status"] != "Pending":
+        history.append({"status": "Pending", "at": record.get("date_created") or "Time unknown"})
+        if record.get("status", "Unknown") != "Pending":
             history.append({
-                "status": record["status"],
+                "status": record.get("status", "Unknown"),
                 "at": record.get("date_updated") or "Time unknown"
             })
     history.append({"status": new_status, "at": changed_at})
     updated = dict(record, status=new_status, date_updated=changed_at,
                    status_history=history)
-    save_records([updated if r is record else r for r in records], records_file)
-    record.update(updated)
+    if save_update(records, records_file, record, updated):
+        print("\nRecord updated successfully!")
+        display_record(record, show_feedback=True)
 
 
 # ADDITIONAL FUNCTION: FEEDBACKS/ADDITIONAL INFO ABOUT THE TICKET
 def add_feedback(records, records_file):
-    print("\n" + "=" * 60)
-    print("ADD FEEDBACK".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("ADD FEEDBACK".center(70))
+    print("=" * 70)
 
     ticket_id = input("\nEnter ticket ID: ").strip().upper()
     record = find_ticket(records, ticket_id)
@@ -326,9 +330,9 @@ def add_feedback(records, records_file):
     display_record(record, show_feedback=True)
     # Let staff add a follow-up the resident can read after the work is complete.
     if record.get("status") == "Completed":
-        print("\n" + "=" * 60)
-        print("COMPLETED REQUEST".center(60))
-        print("=" * 60)
+        print("\n" + "=" * 70)
+        print("COMPLETED REQUEST".center(70))
+        print("=" * 70)
         print("\n[1] Internal feedback (staff only)")
         print("[2] Follow-up (visible to the resident)")
         action = input("\nChoose an option: ").strip()
@@ -338,29 +342,27 @@ def add_feedback(records, records_file):
                 "message": message,
                 "at": dt.now().strftime("%m/%d/%Y, %I:%M:%S %p")
             }
+            if not isinstance(record.get("follow_ups", []), list):
+                print("This ticket has damaged follow ups data. No changes saved.")
+                return
             notes = record.get("follow_ups", []) + [entry]
             updated = dict(record, follow_ups=notes)
-            save_records([updated if r is record else r for r in records],
-                         records_file)
-            record.update(updated)
-            print("\nFollow-up saved.")
+            if save_update(records, records_file, record, updated):
+                print("\nFollow-up saved.")
             return
         if action != "1":
             print("\nInvalid choice. No changes saved.")
             return
     comment = get_required_input("\nEnter a feedback or additional information: ")
 
-    # create a list when this ticket receives its first feedback
-    if "feedback" not in record:
-        record["feedback"] = []
-
-    # keep earlier comments and add the new one in the end
-    record["feedback"].append({
-        "comment": comment,
-        "date_added": dt.now().strftime("%m/%d/%Y, %I:%M:%S %p"),
-    })
-    save_records(records, records_file)
-    print("Feedback Added Successfully!")
+    # Keep earlier feedback and apply the change only after a successful save.
+    if not isinstance(record.get("feedback", []), list):
+        print("This ticket has damaged feedback data. No changes saved.")
+        return
+    entry = {"comment": comment, "date_added": dt.now().strftime("%m/%d/%Y, %I:%M:%S %p")}
+    updated = dict(record, feedback=record.get("feedback", []) + [entry])
+    if save_update(records, records_file, record, updated):
+        print("Feedback Added Successfully!")
 
 
 # ADDITIONAL FUNCTION: QUARTERLY REPORTS
@@ -426,9 +428,9 @@ def summarize_quarter(quarter_records):
 
 # Handles the admin’s choices and prints the results.
 def show_quarterly_report(records):
-    print("\n" + "=" * 60)
-    print("QUARTERLY REPORT".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("QUARTERLY REPORT".center(70))
+    print("=" * 70)
 
     while True:
         year_input = input("\nEnter year (example: 2026): ").strip()
@@ -454,14 +456,14 @@ def show_quarterly_report(records):
     quarter_records = get_quarter_records(records, year, quarter, as_of=today)
     household_count, category_counts = summarize_quarter(quarter_records)
 
-    print("\n" + "=" * 60)
-    print(f"QUARTERLY REPORT | Q{quarter} {year}")
+    print("\n" + "=" * 70)
+    print(f"QUARTERLY REPORT | Q{quarter} {year}".center(70))
 
     current_quarter = (today.month - 1) // 3 + 1
     if year == today.year and quarter == current_quarter:
         print(f"Quarter to date as of {today:%m/%d/%Y}")
 
-    print("=" * 60)
+    print("=" * 70)
     display_quarter_summary(len(quarter_records), household_count, category_counts)
 
     if not quarter_records:
@@ -477,7 +479,7 @@ def show_quarterly_report(records):
     for category, count in category_counts.items():
         if category != "Unclassified" and count == highest_count:
             print(f"  {category} ({count})")
-    print("=" * 60)
+    print("=" * 70)
 
 
 # Displays the totals from summarize_quarter
@@ -498,19 +500,19 @@ def show_dashboard(records):
     quarter_records = get_quarter_records(records, today.year, quarter, as_of=today)
     household_count, category_counts = summarize_quarter(quarter_records)
 
-    print("\n" + "=" * 60)
-    print("DASHBOARD".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("DASHBOARD".center(70))
+    print("=" * 70)
     print(f"Q{quarter} {today.year} | As of {today:%m/%d/%Y}")
     display_quarter_summary(len(quarter_records), household_count, category_counts)
-    print("=" * 60)
+    print("=" * 70)
 
 
 # Change password option for admin
 def change_admin_password(admin_file, username):
-    print("\n" + "=" * 60)
-    print("CHANGE PASSWORD".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("CHANGE PASSWORD".center(70))
+    print("=" * 70)
 
     try:
         with open(admin_file, "r") as af:
@@ -584,14 +586,14 @@ def change_admin_password(admin_file, username):
 
 # ADMIN MENU
 def admin_menu(records, records_file, admin_file, username):
-    print("\n" + "=" * 60)
-    print("ADMIN MENU".center(60))
-    print("=" * 60)
+    print("\n" + "=" * 70)
+    print("ADMIN MENU".center(70))
+    print("=" * 70)
 
     # Stays open until the administrator chooses logout.
     while True:
         print("\n[1] View Records", "\n[2] Search / Filter Tickets",
-              "\n[3] Update Request", "\n[4] Add Feedback",
+              "\n[3] Update Request", "\n[4] Add Feedback / Follow-up",
               "\n[5] Dashboard", "\n[6] Quarterly Report",
               "\n[7] Change Password", "\n[8] Logout")
         service = input("\nPlease Choose a Service: ").strip()

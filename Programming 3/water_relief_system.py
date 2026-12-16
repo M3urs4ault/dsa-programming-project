@@ -9,13 +9,16 @@ records_file = os.path.join(script_directory, "records.json")
 admin_file = os.path.join(script_directory, "admin_info.json")
 
 # Load saved records when the program starts.
-records = load_records(records_file)
+try:
+    records = load_records(records_file)
+except OSError as error:
+    raise SystemExit(f"Could not open the ticket records. {error}")
 
 # Main menu loop repeats until the user chooses exit.
 while True:
-    print("=" * 60)
-    print("WATER RELIEF TICKETING SYSTEM".center(60))
-    print("=" * 60)
+    print("=" * 70)
+    print("WATER RELIEF TICKETING SYSTEM".center(70))
+    print("=" * 70)
     print("\n[1] Guest Access",
           "\n[2] Admin Access",
           "\n[3] Exit")
