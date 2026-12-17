@@ -8,7 +8,7 @@ from helpers import (
     show_status_history,
     show_follow_ups
 )
-from storage import save_records
+from storage import save_records, save_update
 
 
 # Each request type has its own prefix and number sequence.
@@ -303,9 +303,41 @@ def show_confirmation(record):
     input("\nPress Enter to return to Guest Access...")
 
 
+# Lets the guest submit a service feedback if their request is completed under the track request option
+def submit_feedback(records, records_file, record):
+    if "service_feedback" in record:
+        print("\nFeedback was already submitted for this ticket.")
+        return
+
+    print("\n" + "=" * 70)
+    print("SERVICE FEEDBACK".center(70))
+    print("=" * 70)
+    print("\nHow satisfied are you with the service?\n")
+    print("[1] Very dissatisfied\n[2] Dissatisfied\n[3] Neutral")
+    print("[4] Satisfied\n[5] Very satisfied\n[X] Skip for now")
+
+    # Skip without saving or repeat until the rating is valid
+    while True:
+        choice = input("\nYour rating: ").strip().upper()
+        if choice == "X":
+            return
+        if choice in ("1", "2", "3", "4", "5"):
+            break
+        print("Choose 1 to 5, or X to skip.")
+
+    # This keeps the guest rating separate from the admin's notes/feedback
+    feedback = {
+        "rating": int(choice),
+        "comment": input("Comment (optional): ").strip(),
+        "date_added": dt.now().strftime("%m/%d/%Y, %I:%M:%S %p"),
+    }
+    updated = dict(record, service_feedback=feedback)
+    if save_update(records, records_file, record, updated):
+        print("\nThank you! Your feedback has been saved.")
+
 
 # Check the ticket ID and contact number before showing progress.
-def track_request(records):
+def track_request(records, records_file):
     print("\n" + "=" * 70)
     print("TRACK REQUEST".center(70))
     print("=" * 70)
@@ -322,9 +354,9 @@ def track_request(records):
     print("\nTicket ID     :", record["ticket_id"])
     print("Current status:", record.get("status") or "Unknown")
     show_status_history(record)
-    if record["status"] == "Completed":
+    if record.get("status") == "Completed":
         show_follow_ups(record)
-
+        submit_feedback(records, records_file, record)
 
 # Let guests create a request, track one or return to the main menu.
 def guest_menu(records, records_file):
@@ -339,7 +371,7 @@ def guest_menu(records, records_file):
         if choice == "1":
             create_request(records, records_file)
         elif choice == "2":
-            track_request(records)
+            track_request(records, records_file)
         elif choice == "3":
             return
         else:

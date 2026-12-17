@@ -60,6 +60,15 @@ def display_record(record, show_feedback=False):
     if show_feedback:
         show_status_history(record)
         show_follow_ups(record)
+
+        # Show the guest's rating in the admin view.
+        feedback = record.get("service_feedback")
+        if isinstance(feedback, dict):
+            print("\nGUEST SERVICE FEEDBACK")
+            print("-" * 70)
+            print("Rating :", feedback.get("rating", "Unknown"), "/ 5")
+            print("Comment:", feedback.get("comment") or "No comment")
+            print("Date   :", feedback.get("date_added", "Unknown"))
     if show_feedback and record.get("feedback"):
         print("Feedback:")
         for entry in readable_entries(record, "feedback", "date_added", "comment"):

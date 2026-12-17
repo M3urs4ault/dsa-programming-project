@@ -25,6 +25,12 @@ If you use uv, run `uv run water_relief_system.py` from this folder. Choose **1 
 
 A matching pair displays the current status, recorded status history and any resident follow-ups for completed work. Internal feedback stays in the admin view. Knowing a phone number does not prove ownership of the phone.
 
+### Rate a completed request
+
+After tracking a completed ticket, choose a rating from **1** (very dissatisfied) to **5** (very satisfied). You can leave the comment blank. Enter **X** to skip and return later. Each ticket accepts one saved rating.
+
+Admins can see the rating, optional comment and submission time in **View Records** and **Search / Filter Tickets**. Submitting feedback leaves the ticket status and history unchanged.
+
 ### Categories and ticket IDs
 
 | Description | Suggested category | Prefix |
