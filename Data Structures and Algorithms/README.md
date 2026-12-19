@@ -4,6 +4,23 @@
 
 Students can locate a campus fountain and review its recorded tests and maintenance. Personnel can add test results, record cleaning and update filter information.
 
+## How students find a fountain
+
+[Jeremy Adduru](https://github.com/M3urs4ault) was Syncrew’s main programmer for the Python logic and Tkinter interface. The terminal search and campus map offer two ways to identify a fountain. A student may remember the lounge long before learning the ID `F-0002`.
+
+<details>
+<summary>Screenshot of the portfolio lookup example</summary>
+
+![The location search for lounge finds F-0002 beside the student lounge](https://m3urs4ault.github.io/docs/fountain.png)
+
+[Try the two-location lookup](https://m3urs4ault.github.io/#projects) in a browser. The steps below run the full program.
+
+</details>
+
+**Check the lookup.** Search for `LOUNGE`, then for `F-0002`. Both should open the same fountain. A search for `F-000` alone should not match a partial ID.
+
+The current search stops at the first match. If several fountains share a landmark, a future version could list all matches and let the student choose.
+
 ## Run the monitor
 
 Use Python 3.14 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/). From the repository root, run the following commands.
