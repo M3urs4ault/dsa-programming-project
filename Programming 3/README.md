@@ -4,6 +4,23 @@
 
 Residents report water problems and track their requests. Administrators update tickets, record completed work and compare the number of requests with the number of households affected.
 
+## When a report fits two categories
+
+[Jeremy Adduru](https://github.com/M3urs4ault) was Syncrew’s main programmer for the terminal menus and ticketing logic. The category suggestion helps residents name the problem, but a single sentence can describe two issues.
+
+<details>
+<summary>Screenshot of the portfolio classification example</summary>
+
+![Dirty water and a leak matches both categories and asks the resident to choose](https://m3urs4ault.github.io/docs/water-relief.png)
+
+[Try the sample reports](https://m3urs4ault.github.io/#projects) without creating a ticket.
+
+</details>
+
+**Check the suggestion.** Compare `May tulo sa tubo.` with `Dirty water and a leak`. The first should suggest a leak. The second should ask for a choice. Letting the resident decide avoids silently prioritizing whichever phrase the program finds first.
+
+Phrase matching can miss unfamiliar wording. A next step is to test spelling variations and reports that switch between Filipino and English.
+
 ## Run the program
 
 Use **Python 3.14 or later**. The program uses only the Python standard library. From the repository root, run the following commands.
